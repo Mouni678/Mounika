@@ -39,3 +39,30 @@ test("moves a card between columns", async ({ page }) => {
   await page.mouse.up();
   await expect(targetColumn.getByTestId("card-card-1")).toBeVisible();
 });
+
+test("renames a column", async ({ page }) => {
+  await page.goto("/");
+
+  const firstColumn = page.locator('[data-testid^="column-"]').first();
+  const titleInput = firstColumn.getByLabel("Column title");
+
+  await titleInput.fill("Renamed column");
+  await expect(titleInput).toHaveValue("Renamed column");
+});
+
+test("deletes a card after adding it", async ({ page }) => {
+  await page.goto("/");
+
+  const firstColumn = page.locator('[data-testid^="column-"]').first();
+  const addButton = firstColumn.getByRole("button", { name: /add a card/i });
+
+  await addButton.click();
+  await firstColumn.getByPlaceholder("Card title").fill("Playwright delete");
+  await firstColumn.getByPlaceholder("Details").fill("To be removed");
+  await firstColumn.getByRole("button", { name: /add card/i }).click();
+
+  // KanbanCard uses `aria-label="Delete <title>"`.
+  await page.locator('button[aria-label="Delete Playwright delete"]').click();
+
+  await expect(page.getByText("Playwright delete")).toHaveCount(0);
+});
